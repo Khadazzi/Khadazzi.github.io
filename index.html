@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mau Cavazos — Photography</title>
+<meta name="description" content="Mauricio Cavazos: portrait, product, fashion, event and street photography, plus video.">
+<meta property="og:title" content="Mau Cavazos — Photography">
+<meta property="og:description" content="Portrait, product, fashion, event and street photography by Mauricio Cavazos.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://khadazzi.github.io/media/og.jpg">
+<meta property="og:url" content="https://khadazzi.github.io/">
+<meta name="theme-color" content="#0e0e0d">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{if(localStorage.getItem("bw")==="1")document.documentElement.classList.add("bw")}catch(e){}</script>
+</head>
+<body>
+<div class="tv">
+  <main class="screen" id="screen">
+    <div class="view" id="view"></div>
+
+    <header class="osd osd-head">
+      <a class="logo" href="#/" aria-label="Mau Cavazos — home">
+        <span class="logo-word">MAU&nbsp;CAVAZOS</span>
+        <span class="logo-rule"></span>
+      </a>
+      <span class="tc" aria-hidden="true"><span id="tcMode">▶ PLAY</span><span id="tc">00:00:00:00</span></span>
+      <nav class="nav" aria-label="Main">
+        <a href="#/" data-r="home">Home</a>
+        <a href="#/index" data-r="index">Index</a>
+        <a href="#/profile" data-r="profile">Profile</a>
+        <a href="#/profile" data-r="contact" class="js-mail">Contact</a>
+      </nav>
+    </header>
+
+    <footer class="osd osd-foot">
+      <span id="clock">--:-- CDMX</span>
+      <span class="source" id="source">CH 01</span>
+      <span class="foot-r">
+        <button type="button" id="bw" role="switch" aria-checked="false">B&amp;W <span>[OFF]</span></button>
+        <a href="#/profile" class="js-mail">Email</a>
+      </span>
+    </footer>
+
+    <div class="crt" aria-hidden="true">
+      <div class="crt-rgb"></div><div class="crt-lines"></div><div class="crt-grain"></div><div class="crt-roll"></div><div class="crt-vig"></div>
+    </div>
+    <div class="snow" id="snow" aria-hidden="true"><span id="snowCh">CH 01</span></div>
+
+    <div class="loader" id="loader" role="status" aria-label="Loading">
+      <p class="ld-label">Loading</p>
+      <p class="ld-count" id="ldCount">0</p>
+      <div class="ld-bar" aria-hidden="true"><i class="ld-ticks" id="ldTicks"></i><i class="ld-dash"></i></div>
+    </div>
+  </main>
+</div>
+<div class="ctag" id="ctag" aria-hidden="true"></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
