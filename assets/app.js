@@ -42,9 +42,10 @@
   /* ---------- timecode + local clock ---------- */
   const t0 = performance.now(), tc = $("#tc");
   setInterval(() => {
+    if (document.hidden || !tc.offsetParent) return;
     const t = (performance.now() - t0) / 1000;
     tc.textContent = `${pad(t / 3600)}:${pad((t / 60) % 60)}:${pad(t % 60)}:${pad((t * 30) % 30)}`;
-  }, 1000 / 30);
+  }, 100);
   const clockFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: SITE.timezone });
   const clock = () => { $("#clock").textContent = `${clockFmt.format(new Date())} ${SITE.timezoneLabel}`; };
   clock(); setInterval(clock, 15000);
@@ -190,6 +191,21 @@
     });
 
     let W = 1, pos = current, target = current, shown = -1, drag = null, raf = 0;
+    const cache = tapes.map(() => ({}));
+    // phones have no hover: once the deck comes to rest, the centre tape's cassette slides out by itself
+    let peekT = 0, peeked = null;
+    const unpeek = () => { clearTimeout(peekT); if (peeked) { peeked.classList.remove("tape-out"); peeked = null; } };
+    const peekSoon = (ms = 380) => {
+      if (finePointer) return;
+      clearTimeout(peekT);
+      peekT = setTimeout(function tryPeek() {
+        const t = tapes[mod(target, N)];
+        if (drag || pos !== target) return;
+        if (t.classList.contains("landing") || document.getElementById("loader")) { peekT = setTimeout(tryPeek, 300); return; }
+        unpeek(); t.classList.add("tape-out"); peeked = t;
+      }, ms);
+    };
+    cleanups.push(() => clearTimeout(peekT));
     const measure = () => { W = tapes[0].offsetWidth || 1; };
     const wrap = d => { d = mod(d, N); return d > N / 2 ? d - N : d; };
 
@@ -206,17 +222,23 @@
       const mob = innerWidth < 700;
       const g1 = W * (mob ? 0.8 : 0.84), gN = W * (mob ? 0.2 : 0.3), lim = mob ? 3.2 : 5.5;
       for (let i = 0; i < N; i++) {
-        const t = tapes[i], d = wrap(i - pos), ad = Math.abs(d);
-        if (ad > lim) { t.style.visibility = "hidden"; continue; }
-        t.style.visibility = "";
+        const t = tapes[i], c = cache[i], d = wrap(i - pos), ad = Math.abs(d);
+        const hide = ad > lim;
+        if (hide !== c.hide) { t.style.visibility = hide ? "hidden" : ""; c.hide = hide; }
+        if (hide) continue;
         const s = Math.sign(d);
         const x = s * (ad < 1 ? ad * g1 : g1 + (ad - 1) * gN);
         const z = -Math.min(ad, 1) * W * 0.55 - Math.max(ad - 1, 0) * W * 0.14;
         const r = -Math.max(-1, Math.min(1, d)) * 60;
-        t.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${r.toFixed(2)}deg)`;
-        t.style.zIndex = 1000 - Math.round(ad * 10);
-        t.style.setProperty("--dim", Math.min(ad * 0.2 + (ad > lim - 1 ? (ad - lim + 1) : 0), 0.95).toFixed(3));
-        t.classList.toggle("is-center", ad < 0.5);
+        const tf = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${r.toFixed(2)}deg)`;
+        if (tf !== c.tf) { t.style.transform = tf; c.tf = tf; }
+        const zi = 1000 - Math.round(ad * 10);
+        if (zi !== c.zi) { t.style.zIndex = zi; c.zi = zi; }
+        // the darkening is an inherited variable: changing it restyles the whole tape, so only in visible steps
+        const dim = (Math.round(Math.min(ad * 0.2 + (ad > lim - 1 ? (ad - lim + 1) : 0), 0.95) * 20) / 20).toFixed(2);
+        if (dim !== c.dim) { t.style.setProperty("--dim", dim); c.dim = dim; }
+        const ctr = ad < 0.5;
+        if (ctr !== c.ctr) { t.classList.toggle("is-center", ctr); c.ctr = ctr; }
       }
       const c = mod(Math.round(pos), N);
       if (c !== shown) { shown = c; current = c; caption(c); }
@@ -229,7 +251,8 @@
         if (Math.abs(target - pos) < 0.001) pos = target;
       }
       layout();
-      if (drag || pos !== target) kick();
+      if (drag || pos !== target) { if (peeked && (drag || Math.abs(target - pos) > .05)) unpeek(); kick(); }
+      else peekSoon();
     }
     const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
     const go = n => { target = Math.round(target) + n; kick(); };
@@ -239,7 +262,7 @@
       location.hash = `#/work/${P[i].slug}`;
     };
 
-    measure(); layout();
+    measure(); layout(); peekSoon(600);
     cleanups.push(() => cancelAnimationFrame(raf));
     onView(window, "resize", () => { measure(); layout(); });
 
