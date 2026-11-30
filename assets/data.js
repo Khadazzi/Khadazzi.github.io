@@ -1019,45 +1019,6 @@ window.PROJECTS = [
   ]
  },
  {
-  "slug": "amairani-portrait-shoot",
-  "title": "Amairani",
-  "discipline": "Portrait Photography",
-  "description": "Portrait session with Amairani.",
-  "cover": "media/amairani-portrait-shoot/cover.jpg",
-  "images": [
-   {
-    "src": "media/amairani-portrait-shoot/01.jpg",
-    "thumb": "media/amairani-portrait-shoot/01-t.jpg",
-    "w": 1920,
-    "h": 2880
-   },
-   {
-    "src": "media/amairani-portrait-shoot/02.jpg",
-    "thumb": "media/amairani-portrait-shoot/02-t.jpg",
-    "w": 1920,
-    "h": 2880
-   },
-   {
-    "src": "media/amairani-portrait-shoot/03.jpg",
-    "thumb": "media/amairani-portrait-shoot/03-t.jpg",
-    "w": 1920,
-    "h": 2880
-   },
-   {
-    "src": "media/amairani-portrait-shoot/04.jpg",
-    "thumb": "media/amairani-portrait-shoot/04-t.jpg",
-    "w": 1920,
-    "h": 2880
-   },
-   {
-    "src": "media/amairani-portrait-shoot/05.jpg",
-    "thumb": "media/amairani-portrait-shoot/05-t.jpg",
-    "w": 1920,
-    "h": 2880
-   }
-  ]
- },
- {
   "slug": "mohameds-event-photography",
   "title": "Mohamed's Event",
   "discipline": "Event Photography",
