@@ -83,8 +83,12 @@
     const figs = page && screen.classList.contains("is-page") ? $$(".grid figure, .vgrid figure", page) : [];
     if (!firstRoute && figs.length && !reduce) {
       $$(".lb").forEach(l => l.remove()); screen.classList.remove("lb-open"); mode("◀◀ REW");
-      const done = () => { collecting = null; render(); };
-      collecting = collect(page, figs).then(done, done);
+      const done = res => {
+        collecting = null;
+        render(!!res);                                  // quiet: no channel static, the cover carries us home
+        if (res) { if ($(".deck")) flyToTape(res.top, res.rect, { captionAt: 600, duration: 1100 }); else res.top.remove(); }
+      };
+      collecting = collect(page, figs).then(done, () => done(null));
       return;
     }
     render();
@@ -96,13 +100,13 @@
     const s = screen.getBoundingClientRect(), pr = page.getBoundingClientRect(), mob = innerWidth < 700;
     // the spot where the tape sits on the home screen
     const th = mob ? Math.min(innerHeight * .5, innerWidth * 1.04) : Math.min(innerHeight * .52, innerWidth * .92);
-    const to = { x: s.left + s.width / 2, y: s.top + s.height * (mob ? .43 : .44), w: th * .66 };
+    const tw = th * .66, to = { x: s.left + s.width / 2, y: s.top + s.height * (mob ? .43 : .44), w: tw * 1.28 };
     figs.forEach(f => { f.getAnimations().forEach(a => a.cancel()); f.style.opacity = ""; });
     const vis = figs.filter(f => { const r = f.getBoundingClientRect(); return r.bottom > pr.top + 10 && r.top < pr.bottom - 10; });
     figs.forEach(f => { if (!vis.includes(f)) f.style.visibility = "hidden"; });
     const key = f => { const r = f.getBoundingClientRect(); return r.top + r.left * .35; };
     vis.sort((a, b) => key(b) - key(a));          // last dealt goes back first
-    const step = Math.min(60, 480 / Math.max(1, vis.length));
+    const step = Math.min(50, 360 / Math.max(1, vis.length));
     $$(".pj-head, .next", page).forEach(el => el.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-14px)" }], { duration: 380, easing: "ease-in", fill: "forwards" }));
     const flights = vis.map((f, i) => {
       const r = f.getBoundingClientRect();
@@ -112,12 +116,25 @@
       return f.animate([
         { transform: "none", boxShadow: "0 0 0 rgba(0,0,0,0)" },
         { transform: `translate(${dx}px,${dy}px) scale(${sc}) rotate(${rot}deg)`, boxShadow: "0 30px 60px rgba(0,0,0,.7)" }
-      ], { duration: 680, delay: i * step, easing: "cubic-bezier(.55,0,.25,1)", fill: "forwards" }).finished;
+      ], { duration: 600, delay: i * step, easing: "cubic-bezier(.55,0,.25,1)", fill: "forwards" }).finished;
     });
-    return Promise.all(flights).then(() => new Promise(r => setTimeout(r, 140)));
+    const toHome = () => !/^#\/?(work|index|profile)\b/.test(location.hash);
+    return Promise.all(flights).then(() => {
+      if (!toHome() || !P[current]) return new Promise(r => setTimeout(() => r(null), 140));
+      // the project's cover drops onto the stack, as the face of the deck
+      const w = tw * (mob ? 1.18 : 1.36), h = w * 4 / 3;
+      const rect = { left: to.x - w / 2, top: to.y - h / 2, width: w, height: h };
+      const top = new Image(); top.className = "ld-fly"; top.alt = ""; top.src = P[current].cover;
+      Object.assign(top.style, relBox(rect));
+      screen.appendChild(top);
+      return top.animate([
+        { opacity: 0, transform: "translateY(-34px) scale(1.12) rotate(-4deg)" },
+        { opacity: 1, transform: "none" }
+      ], { duration: 420, easing: "cubic-bezier(.2,.85,.25,1)" }).finished.then(() => new Promise(r => setTimeout(() => r({ top, rect }), 80)));
+    });
   }
 
-  function render() {
+  function render(quiet) {
     cleanups.forEach(f => f()); cleanups = [];
     tag(null);
     $$(".lb").forEach(l => l.remove()); screen.classList.remove("lb-open");
@@ -128,7 +145,7 @@
     else if (a === "index") renderIndex();
     else if (a === "profile") renderProfile();
     else renderHome();
-    if (!firstRoute) channel(i >= 0 ? i : current);
+    if (!firstRoute && !quiet) channel(i >= 0 ? i : current);
     firstRoute = false;
   }
   window.addEventListener("hashchange", route);
@@ -757,6 +774,34 @@
   const fadeLoader = (delay = 0) => setTimeout(() => { loader.classList.add("out"); setTimeout(() => loader.remove(), 700); }, delay);
 
   // the other tapes start tucked behind the centre one, in the dark, and spread out to their places
+  function relBox(r) {   // a page rectangle → position inside the screen
+    const s = screen.getBoundingClientRect();
+    return { left: `${r.left - s.left}px`, top: `${r.top - s.top}px`, width: `${r.width}px`, height: `${r.height}px` };
+  }
+  function replayCaption(at) {
+    const els = $$("#caption .swap");
+    els.forEach(el => { el.style.opacity = "0"; });
+    setTimeout(() => els.forEach(el => { el.style.opacity = ""; el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }), at);
+  }
+  // an image on the screen (at page rectangle `from`) shrinks and glides onto the centre tape,
+  // while the other tapes spread out from behind it — used by the intro and when coming back home
+  function flyToTape(fly, from, o = {}) {
+    const tape = $(`.tape[data-i="${current}"]`), sleeve = tape && $(".sleeve", tape);
+    if (!sleeve) { fly.remove(); return; }
+    Object.assign(fly.style, relBox(from));
+    tape.classList.add("landing");             // hide the real tape until the photo lands on it
+    spreadTapes(sleeve.offsetWidth);
+    replayCaption(o.captionAt ?? 900);
+    const anim = fly.animate([relBox(from), relBox(sleeve.getBoundingClientRect())],
+      { duration: o.duration ?? 1300, delay: o.delay ?? 0, easing: "cubic-bezier(.76,0,.24,1)", fill: "both" });
+    const land = () => {
+      tape.classList.remove("landing"); tape.classList.add("reveal");
+      fly.remove();
+      setTimeout(() => tape.classList.remove("reveal"), 900);
+    };
+    anim.finished.then(land, land);
+  }
+
   function spreadTapes(W) {
     const tapes = $$(".tape");
     tapes.forEach(t => {
@@ -781,23 +826,11 @@
     if (!sleeve || !ldPhoto.naturalWidth || reduce) { fadeLoader(250); if (!sleeve) channel(current); return; }
 
     // ---- the photo shrinks and glides onto its tape while the name parts and the tapes spread out
-    const s = screen.getBoundingClientRect(), a = ldPhoto.getBoundingClientRect(), b = sleeve.getBoundingClientRect();
-    const box = r => ({ left: `${r.left - s.left}px`, top: `${r.top - s.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-    const fly = ldPhoto;
-    fly.className = "ld-fly"; fly.style.filter = "none";
-    Object.assign(fly.style, box(a));
-    screen.appendChild(fly);                 // lift it out of the loader so it stays visible while the loader fades
-    tape.classList.add("landing");           // hide the real tape until the photo lands on it
+    const from = ldPhoto.getBoundingClientRect();
+    ldPhoto.className = "ld-fly"; ldPhoto.style.filter = "none";
+    screen.appendChild(ldPhoto);             // lift it out of the loader so it stays visible while the loader fades
     fadeLoader(300);
-    spreadTapes(sleeve.offsetWidth);
-    const anim = fly.animate([box(a), box(b)], { duration: 1300, delay: 120, easing: "cubic-bezier(.76,0,.24,1)", fill: "both" });
-    setTimeout(() => $$("#caption .swap").forEach(el => { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }), 900);
-    const land = () => {
-      tape.classList.remove("landing"); tape.classList.add("reveal");
-      fly.remove();
-      setTimeout(() => tape.classList.remove("reveal"), 900);
-    };
-    anim.finished.then(land, land);
+    flyToTape(ldPhoto, from, { delay: 120, captionAt: 900 });
   }
   // leave once everything has loaded AND the intro has had its moment
   const scheduleFinish = () => {
