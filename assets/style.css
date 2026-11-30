@@ -93,6 +93,14 @@ video{-webkit-touch-callout:none}
 /* ---------- loader ---------- */
 .loader{position:absolute;inset:0;z-index:50;background:var(--bg);transition:opacity .6s var(--ease)}
 .loader.out{opacity:0;pointer-events:none}
+/* the first tape's photo: grey and dark at 0%, full colour at 100%, then it flies onto its tape */
+.ld-photo{position:absolute;left:50%;top:42%;height:min(66vh,120vw);width:auto;aspect-ratio:3/4;translate:-50% -50%;object-fit:cover;border-radius:3px;
+  opacity:0;filter:grayscale(1) brightness(.5);transition:opacity .7s var(--ease),filter .35s linear;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.ld-photo.on{opacity:1}
+.ld-fly{position:absolute;z-index:55;object-fit:cover;border-radius:3px;pointer-events:none;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.tape.landing{visibility:hidden}
+.tape.reveal .sl-top,.tape.reveal .sl-bot,.tape.reveal .sl-wear,.tape.reveal .sl-tag{animation:slIn .7s var(--ease) both}
+@keyframes slIn{from{opacity:0}}
 .ld-label,.ld-count{position:absolute;bottom:calc(var(--py) + 90px);font-variant-numeric:tabular-nums}
 .ld-label{left:var(--px)}
 .ld-count{right:var(--px)}
@@ -298,6 +306,7 @@ video{-webkit-touch-callout:none}
   .snow span{top:70px}
   .ld-label,.ld-count{bottom:calc(var(--py) + 76px)}
   .ld-bar{bottom:calc(var(--py) + 48px)}
+  .ld-photo{top:41%;height:min(62vh,122vw)}
 }
 @media (prefers-reduced-motion:reduce){
   .crt-rgb,.crt-grain,.crt-roll,.snow.on,.swap,.page,.lb{animation:none!important}

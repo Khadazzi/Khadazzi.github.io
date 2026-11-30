@@ -627,20 +627,50 @@
      Boot: load the covers, then roll tape
      ========================================================================== */
   route();
-  const loader = $("#loader"), urls = P.map(p => p.cover);
+  const loader = $("#loader"), ldPhoto = $("#ldPhoto"), urls = P.map(p => p.cover);
   let done = 0, finished = false;
+  // the photo of the tape the deck opens on is shown big while everything loads
+  let started = false;
+  const loadRest = () => {   // the other covers start downloading once the big photo is on screen
+    if (started) return; started = true;
+    urls.forEach(u => { const im = new Image(); im.onload = im.onerror = () => { done++; progress(); }; im.src = u; });
+  };
+  ldPhoto.onload = () => { ldPhoto.classList.add("on"); loadRest(); };
+  ldPhoto.onerror = loadRest;
+  ldPhoto.src = P[current].cover;
+  setTimeout(loadRest, 1500);
+
+  const fadeLoader = () => { loader.classList.add("out"); setTimeout(() => loader.remove(), 700); };
   const finish = () => {
     if (finished) return; finished = true;
-    loader.classList.add("out");
-    setTimeout(() => loader.remove(), 700);
-    channel(current);
+    const tape = $(`.tape[data-i="${current}"]`), sleeve = tape && $(".sleeve", tape);
+    // not on the home screen (e.g. someone opened a project link): plain fade + channel static
+    if (!sleeve || !ldPhoto.naturalWidth || reduce) { fadeLoader(); if (!sleeve) channel(current); return; }
+
+    // ---- the photo shrinks and glides onto its tape ----
+    const s = screen.getBoundingClientRect(), a = ldPhoto.getBoundingClientRect(), b = sleeve.getBoundingClientRect();
+    const box = r => ({ left: `${r.left - s.left}px`, top: `${r.top - s.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    const fly = ldPhoto;
+    fly.className = "ld-fly"; fly.style.filter = "none";
+    Object.assign(fly.style, box(a));
+    screen.appendChild(fly);                 // lift it out of the loader so it stays visible while the loader fades
+    tape.classList.add("landing");           // hide the real tape until the photo lands on it
+    fadeLoader();
+    const anim = fly.animate([box(a), box(b)], { duration: 1200, easing: "cubic-bezier(.76,0,.24,1)", fill: "forwards" });
+    setTimeout(() => $$("#caption .swap").forEach(el => { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }), 750);
+    const land = () => {
+      tape.classList.remove("landing"); tape.classList.add("reveal");
+      fly.remove();
+      setTimeout(() => tape.classList.remove("reveal"), 900);
+    };
+    anim.finished.then(land, land);
   };
   const progress = () => {
     const f = done / urls.length;
     $("#ldCount").textContent = Math.round(f * 100);
     $("#ldTicks").style.setProperty("--loaded", f);
-    if (done >= urls.length) setTimeout(finish, 250);
+    if (!finished) ldPhoto.style.filter = `grayscale(${(1 - f).toFixed(2)}) brightness(${(.5 + .5 * f).toFixed(2)})`;
+    if (done >= urls.length) setTimeout(finish, 450);
   };
-  urls.forEach(u => { const im = new Image(); im.onload = im.onerror = () => { done++; progress(); }; im.src = u; });
-  setTimeout(finish, 8000);
+  setTimeout(finish, 9000);
 })();
