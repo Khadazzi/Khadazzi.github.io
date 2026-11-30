@@ -14,6 +14,7 @@
 
   const screen = $("#screen"), view = $("#view"), ctag = $("#ctag");
   let current = 0;          // index of the tape in the middle of the deck
+  let dealFrom = null;      // where a project's photos are dealt from (the tape / row that was clicked)
   let cleanups = [];        // per-view teardown functions
   const onView = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); cleanups.push(() => target.removeEventListener(type, fn, opts)); };
 
@@ -174,7 +175,11 @@
     }
     const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
     const go = n => { target = Math.round(target) + n; kick(); };
-    const open = i => { location.hash = `#/work/${P[i].slug}`; };
+    const open = i => {
+      const r = $(".sleeve", tapes[i]).getBoundingClientRect();
+      dealFrom = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
+      location.hash = `#/work/${P[i].slug}`;
+    };
 
     measure(); layout();
     cleanups.push(() => cancelAnimationFrame(raf));
@@ -280,6 +285,7 @@
       ${media}
       <a class="next" href="#/work/${nx.slug}"><span>Next tape · CH ${pad(mod(i + 1, N) + 1)}</span><strong>${esc(nx.title)} →</strong></a>`);
     $$("img", page).forEach(img => { if (img.complete && img.naturalWidth) img.classList.add("ok"); });
+    deal(page);
 
     if (p.videos) {
       // only one clip plays at a time
@@ -290,6 +296,56 @@
         if (f) lightbox(p, +f.dataset.k);
       });
     }
+  }
+
+  /* ---------- deal the photos / videos out like a deck of cards ----------
+     the ones on screen fly from the tape that was clicked to their places, one after another;
+     the ones further down glide up into place as you scroll to them */
+  function deal(page) {
+    const figs = $$(".grid figure, .vgrid figure", page);
+    const from = dealFrom; dealFrom = null;
+    if (!figs.length || reduce) return;
+    const s = screen.getBoundingClientRect(), pr = page.getBoundingClientRect();
+    const o = from || { x: s.left + s.width / 2, y: s.top + s.height * .46, w: Math.min(s.height * .34, s.width * .6) };
+    const onScreen = f => f.getBoundingClientRect().top < pr.bottom - 20;
+    const first = figs.filter(onScreen), rest = figs.filter(f => !first.includes(f));
+    figs.forEach(f => { f.style.opacity = "0"; });
+    // deal in reading order: top rows first, left to right
+    const key = f => { const r = f.getBoundingClientRect(); return r.top + r.left * .35; };
+    first.sort((a, b) => key(a) - key(b));
+    // give the first photos a moment to arrive so cards fly in with their images, not empty
+    const imgs = first.map(f => $("img", f)).filter(im => im && !im.complete);
+    const loaded = Promise.all(imgs.map(im => new Promise(r => { im.addEventListener("load", r, { once: true }); im.addEventListener("error", r, { once: true }); })));
+    Promise.race([loaded, new Promise(r => setTimeout(r, 700))]).then(() => {
+      if (!page.isConnected) return;
+      first.forEach((f, i) => {
+        const r = f.getBoundingClientRect();
+        const dx = o.x - (r.left + r.width / 2), dy = o.y - (r.top + r.height / 2);
+        const sc = Math.max(.22, Math.min(1.1, o.w / r.width)), rot = (Math.random() * 2 - 1) * 13;
+        f.style.opacity = ""; f.style.zIndex = String(i + 1);
+        const a = f.animate([
+          { transform: `translate(${dx}px,${dy}px) scale(${sc}) rotate(${rot}deg)`, opacity: 0, boxShadow: "0 30px 60px rgba(0,0,0,.7)" },
+          { opacity: 1, offset: .1 },
+          { transform: "none", opacity: 1, boxShadow: "0 0 0 rgba(0,0,0,0)" }
+        ], { duration: 1000, delay: 80 + i * 75, easing: "cubic-bezier(.2,.85,.25,1)", fill: "backwards" });
+        a.finished.then(() => { f.style.zIndex = ""; }, () => {});
+      });
+      if (!rest.length) return;
+      let batch = 0, batchT = 0;
+      const io = new IntersectionObserver(entries => {
+        const now = performance.now(); if (now - batchT > 250) batch = 0; batchT = now;
+        entries.filter(e => e.isIntersecting).forEach(e => {
+          const f = e.target; io.unobserve(f);
+          f.style.opacity = "";
+          f.animate([
+            { transform: `translateY(70px) rotate(${(Math.random() * 2 - 1) * 5}deg) scale(.94)`, opacity: 0 },
+            { transform: "none", opacity: 1 }
+          ], { duration: 850, delay: batch++ * 70, easing: "cubic-bezier(.2,.85,.25,1)", fill: "backwards" });
+        });
+      }, { root: page, rootMargin: "0px 0px -6% 0px" });
+      rest.forEach(f => io.observe(f));
+      cleanups.push(() => io.disconnect());
+    });
   }
 
   /* ---------- lightbox ----------
@@ -584,6 +640,11 @@
           <span class="d">${esc(p.discipline)}</span>
           <span class="n">${pad(p.videos ? p.videos.length : p.images.length)} ${p.videos ? "CL" : "FR"}</span>
         </a>`).join("")}</div>`);
+    onView(page, "click", e => {
+      const row = e.target.closest(".ix-row"); if (!row) return;
+      const r = row.getBoundingClientRect();
+      dealFrom = { x: r.left + Math.min(r.width * .3, 320), y: r.top + r.height / 2, w: 110 };
+    });
     if (!finePointer) return;
     const peek = document.createElement("div"); peek.className = "peek"; screen.appendChild(peek);
     cleanups.push(() => peek.remove());
