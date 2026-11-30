@@ -75,8 +75,49 @@
   /* ==========================================================================
      Router
      ========================================================================== */
-  let firstRoute = true;
+  let firstRoute = true, collecting = null;
+  // leaving a project page: first gather its cards back into the deck, then change screen
   function route() {
+    if (collecting) return;                       // already gathering: render() will pick up the newest address
+    const page = $("#page");
+    const figs = page && screen.classList.contains("is-page") ? $$(".grid figure, .vgrid figure", page) : [];
+    if (!firstRoute && figs.length && !reduce) {
+      $$(".lb").forEach(l => l.remove()); screen.classList.remove("lb-open"); mode("◀◀ REW");
+      const done = () => { collecting = null; render(); };
+      collecting = collect(page, figs).then(done, done);
+      return;
+    }
+    render();
+  }
+
+  function collect(page, figs) {
+    cleanups.forEach(f => f()); cleanups = [];   // stop the page's own listeners (lightbox, scroll reveal)
+    page.style.pointerEvents = "none";
+    const s = screen.getBoundingClientRect(), pr = page.getBoundingClientRect(), mob = innerWidth < 700;
+    // the spot where the tape sits on the home screen
+    const th = mob ? Math.min(innerHeight * .5, innerWidth * 1.04) : Math.min(innerHeight * .52, innerWidth * .92);
+    const to = { x: s.left + s.width / 2, y: s.top + s.height * (mob ? .43 : .44), w: th * .66 };
+    figs.forEach(f => { f.getAnimations().forEach(a => a.cancel()); f.style.opacity = ""; });
+    const vis = figs.filter(f => { const r = f.getBoundingClientRect(); return r.bottom > pr.top + 10 && r.top < pr.bottom - 10; });
+    figs.forEach(f => { if (!vis.includes(f)) f.style.visibility = "hidden"; });
+    const key = f => { const r = f.getBoundingClientRect(); return r.top + r.left * .35; };
+    vis.sort((a, b) => key(b) - key(a));          // last dealt goes back first
+    const step = Math.min(60, 480 / Math.max(1, vis.length));
+    $$(".pj-head, .next", page).forEach(el => el.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-14px)" }], { duration: 380, easing: "ease-in", fill: "forwards" }));
+    const flights = vis.map((f, i) => {
+      const r = f.getBoundingClientRect();
+      const dx = to.x - (r.left + r.width / 2), dy = to.y - (r.top + r.height / 2);
+      const sc = Math.max(.15, Math.min(1.2, to.w / r.width)), rot = (Math.random() * 2 - 1) * 11;
+      f.style.zIndex = String(i + 1);
+      return f.animate([
+        { transform: "none", boxShadow: "0 0 0 rgba(0,0,0,0)" },
+        { transform: `translate(${dx}px,${dy}px) scale(${sc}) rotate(${rot}deg)`, boxShadow: "0 30px 60px rgba(0,0,0,.7)" }
+      ], { duration: 680, delay: i * step, easing: "cubic-bezier(.55,0,.25,1)", fill: "forwards" }).finished;
+    });
+    return Promise.all(flights).then(() => new Promise(r => setTimeout(r, 140)));
+  }
+
+  function render() {
     cleanups.forEach(f => f()); cleanups = [];
     tag(null);
     $$(".lb").forEach(l => l.remove()); screen.classList.remove("lb-open");
