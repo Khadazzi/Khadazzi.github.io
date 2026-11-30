@@ -21,83 +21,6 @@ window.SITE = {
 
 window.PROJECTS = [
  {
-  "slug": "video",
-  "title": "Video",
-  "discipline": "Videography",
-  "description": "Short films, reels and motion work.",
-  "cover": "media/video/cover.jpg",
-  "videos": [
-   {
-    "src": "media/video/01.mp4",
-    "poster": "media/video/01.jpg"
-   },
-   {
-    "src": "media/video/02.mp4",
-    "poster": "media/video/02.jpg"
-   },
-   {
-    "src": "media/video/03.mp4",
-    "poster": "media/video/03.jpg"
-   },
-   {
-    "src": "media/video/04.mp4",
-    "poster": "media/video/04.jpg"
-   },
-   {
-    "src": "media/video/05.mp4",
-    "poster": "media/video/05.jpg"
-   },
-   {
-    "src": "media/video/06.mp4",
-    "poster": "media/video/06.jpg"
-   },
-   {
-    "src": "media/video/07.mp4",
-    "poster": "media/video/07.jpg"
-   },
-   {
-    "src": "media/video/08.mp4",
-    "poster": "media/video/08.jpg"
-   },
-   {
-    "src": "media/video/09.mp4",
-    "poster": "media/video/09.jpg"
-   },
-   {
-    "src": "media/video/10.mp4",
-    "poster": "media/video/10.jpg"
-   },
-   {
-    "src": "media/video/11.mp4",
-    "poster": "media/video/11.jpg"
-   },
-   {
-    "src": "media/video/12.mp4",
-    "poster": "media/video/12.jpg"
-   },
-   {
-    "src": "media/video/13.mp4",
-    "poster": "media/video/13.jpg"
-   },
-   {
-    "src": "media/video/14.mp4",
-    "poster": "media/video/14.jpg"
-   },
-   {
-    "src": "media/video/15.mp4",
-    "poster": "media/video/15.jpg"
-   },
-   {
-    "src": "media/video/16.mp4",
-    "poster": "media/video/16.jpg"
-   },
-   {
-    "src": "media/video/17.mp4",
-    "poster": "media/video/17.jpg"
-   }
-  ]
- },
- {
   "slug": "product-portfolio-thupe-1",
   "title": "Thupe Product",
   "discipline": "Product Photography",
@@ -547,6 +470,83 @@ window.PROJECTS = [
     "thumb": "media/green-bag-product-thupe/27-t.jpg",
     "w": 1920,
     "h": 1080
+   }
+  ]
+ },
+ {
+  "slug": "video",
+  "title": "Video",
+  "discipline": "Videography",
+  "description": "Short films, reels and motion work.",
+  "cover": "media/video/cover.jpg",
+  "videos": [
+   {
+    "src": "media/video/01.mp4",
+    "poster": "media/video/01.jpg"
+   },
+   {
+    "src": "media/video/02.mp4",
+    "poster": "media/video/02.jpg"
+   },
+   {
+    "src": "media/video/03.mp4",
+    "poster": "media/video/03.jpg"
+   },
+   {
+    "src": "media/video/04.mp4",
+    "poster": "media/video/04.jpg"
+   },
+   {
+    "src": "media/video/05.mp4",
+    "poster": "media/video/05.jpg"
+   },
+   {
+    "src": "media/video/06.mp4",
+    "poster": "media/video/06.jpg"
+   },
+   {
+    "src": "media/video/07.mp4",
+    "poster": "media/video/07.jpg"
+   },
+   {
+    "src": "media/video/08.mp4",
+    "poster": "media/video/08.jpg"
+   },
+   {
+    "src": "media/video/09.mp4",
+    "poster": "media/video/09.jpg"
+   },
+   {
+    "src": "media/video/10.mp4",
+    "poster": "media/video/10.jpg"
+   },
+   {
+    "src": "media/video/11.mp4",
+    "poster": "media/video/11.jpg"
+   },
+   {
+    "src": "media/video/12.mp4",
+    "poster": "media/video/12.jpg"
+   },
+   {
+    "src": "media/video/13.mp4",
+    "poster": "media/video/13.jpg"
+   },
+   {
+    "src": "media/video/14.mp4",
+    "poster": "media/video/14.jpg"
+   },
+   {
+    "src": "media/video/15.mp4",
+    "poster": "media/video/15.jpg"
+   },
+   {
+    "src": "media/video/16.mp4",
+    "poster": "media/video/16.jpg"
+   },
+   {
+    "src": "media/video/17.mp4",
+    "poster": "media/video/17.jpg"
    }
   ]
  },

@@ -23,6 +23,10 @@ body{font:400 var(--t)/1.25 var(--mono);text-transform:uppercase;letter-spacing:
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-transform:inherit;letter-spacing:inherit}
 img,video{display:block;max-width:100%}
+/* photos can't be long-pressed, dragged or right-clicked to save: the image itself ignores the pointer
+   and its frame (grid tile, tape, lightbox) handles clicks instead */
+img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+video{-webkit-touch-callout:none}
 :focus-visible{outline:1px solid var(--ink);outline-offset:4px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
@@ -227,9 +231,10 @@ img,video{display:block;max-width:100%}
 .lb{position:absolute;inset:0;z-index:65;perspective:1600px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .lb-bg{position:absolute;inset:0;background:#0b0b0a}
 .lb-frame{position:absolute;will-change:transform,opacity;box-shadow:0 30px 90px rgba(0,0,0,.65)}
-.lb-frame img{display:block;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none;transform-origin:0 0;will-change:transform;cursor:zoom-in}
+.lb-frame{cursor:zoom-in}
+.lb-frame img{display:block;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none;transform-origin:0 0;will-change:transform}
 .lb-frame img.ease{transition:transform .6s cubic-bezier(.22,1,.36,1)}
-.lb.zoomed .lb-frame img{cursor:zoom-out}
+.lb.zoomed .lb-frame{cursor:zoom-out}
 .lb-frame{transition:translate .45s cubic-bezier(.16,1,.3,1)}
 .lb-frame.drag{transition:none}
 /* while zoomed, the arrows and bottom bar slide out of the way */

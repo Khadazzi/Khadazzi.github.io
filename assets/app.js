@@ -17,6 +17,13 @@
   let cleanups = [];        // per-view teardown functions
   const onView = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); cleanups.push(() => target.removeEventListener(type, fn, opts)); };
 
+  /* ---------- keep photos from being saved the easy ways ----------
+     (right-click / long-press "save image", dragging to the desktop, Ctrl+S, video download button) */
+  const PROTECTED = "img, video, figure, .sleeve, .tape, .lb, .peek, .pf-photo";
+  document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest(PROTECTED)) e.preventDefault(); });
+  document.addEventListener("dragstart", e => { if (e.target.closest && e.target.closest(PROTECTED)) e.preventDefault(); });
+  document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) e.preventDefault(); });
+
   /* ---------- contact links ---------- */
   $$(".js-mail").forEach(a => { a.href = "mailto:" + SITE.email; });
 
@@ -254,7 +261,7 @@
     const count = p.videos ? p.videos.length : p.images.length;
     const media = p.videos
       ? `<div class="vgrid">${p.videos.map((v, k) => `
-          <figure><video controls playsinline preload="none" poster="${v.poster}" src="${v.src}"></video>
+          <figure><video controls controlslist="nodownload" disablepictureinpicture playsinline preload="none" poster="${v.poster}" src="${v.src}"></video>
           <figcaption><span>Clip ${pad(k + 1)}</span><span>${esc(v.title || "")}</span></figcaption></figure>`).join("")}</div>`
       : `<div class="grid">${p.images.map((im, k) => `
           <figure data-k="${k}"><img src="${im.thumb}" ${im.w ? `width="${im.w}" height="${im.h}"` : ""} ${k < 6 ? "" : 'loading="lazy"'} alt="${esc(p.title)} — frame ${k + 1}">
