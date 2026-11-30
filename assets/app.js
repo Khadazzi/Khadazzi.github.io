@@ -628,10 +628,22 @@
      ========================================================================== */
   route();
   const loader = $("#loader"), ldPhoto = $("#ldPhoto"), urls = P.map(p => p.cover);
-  let done = 0, finished = false;
-  // the photo of the tape the deck opens on is shown big while everything loads
+  const onHome = !!$(".tape");
+  let done = 0, finished = false, exitTimer = 0;
+
+  // ---- intro: split the words into letters that rise in one by one
+  $$(".loader .in-w").forEach(w => {
+    w.innerHTML = [...w.textContent].map((c, i) => `<span class="ch" style="--c:${i}">${c === " " ? "&nbsp;" : c}</span>`).join("");
+  });
+  let seen = false; try { seen = sessionStorage.getItem("intro") === "1"; sessionStorage.setItem("intro", "1"); } catch (e) {}
+  // how long the intro stays up at minimum (shorter on a reload, none when opening a project link directly)
+  const INTRO_MS = !onHome ? 0 : reduce ? 900 : seen ? 1700 : 3200;
+  const introStart = performance.now();
+  requestAnimationFrame(() => requestAnimationFrame(() => loader.classList.add("play")));
+
+  // ---- the photo of the tape the deck opens on loads first, then everything else
   let started = false;
-  const loadRest = () => {   // the other covers start downloading once the big photo is on screen
+  const loadRest = () => {
     if (started) return; started = true;
     urls.forEach(u => { const im = new Image(); im.onload = im.onerror = () => { done++; progress(); }; im.src = u; });
   };
@@ -640,14 +652,33 @@
   ldPhoto.src = P[current].cover;
   setTimeout(loadRest, 1500);
 
-  const fadeLoader = () => { loader.classList.add("out"); setTimeout(() => loader.remove(), 700); };
-  const finish = () => {
+  const fadeLoader = (delay = 0) => setTimeout(() => { loader.classList.add("out"); setTimeout(() => loader.remove(), 700); }, delay);
+
+  // the other tapes start tucked behind the centre one, in the dark, and spread out to their places
+  function spreadTapes(W) {
+    const tapes = $$(".tape");
+    tapes.forEach(t => {
+      let dd = mod(+t.dataset.i - current, N); if (dd > N / 2) dd -= N;
+      if (!dd) return;
+      const ad = Math.abs(dd), back = (Math.min(ad, 1) * W * .84 + Math.max(ad - 1, 0) * W * .3) * .9;
+      t.style.translate = `${-Math.sign(dd) * back}px 0`;
+      t.style.setProperty("--intro", "1");
+      t.style.setProperty("--sd", `${.18 + Math.min(ad, 6) * .06}s`);
+    });
+    void document.body.offsetWidth;
+    tapes.forEach(t => t.classList.add("spread"));
+    requestAnimationFrame(() => tapes.forEach(t => { t.style.translate = ""; t.style.setProperty("--intro", "0"); }));
+    setTimeout(() => tapes.forEach(t => { t.classList.remove("spread"); t.style.removeProperty("--intro"); t.style.removeProperty("--sd"); }), 2600);
+  }
+
+  function finish() {
     if (finished) return; finished = true;
     const tape = $(`.tape[data-i="${current}"]`), sleeve = tape && $(".sleeve", tape);
+    loader.classList.add("exit");
     // not on the home screen (e.g. someone opened a project link): plain fade + channel static
-    if (!sleeve || !ldPhoto.naturalWidth || reduce) { fadeLoader(); if (!sleeve) channel(current); return; }
+    if (!sleeve || !ldPhoto.naturalWidth || reduce) { fadeLoader(250); if (!sleeve) channel(current); return; }
 
-    // ---- the photo shrinks and glides onto its tape ----
+    // ---- the photo shrinks and glides onto its tape while the name parts and the tapes spread out
     const s = screen.getBoundingClientRect(), a = ldPhoto.getBoundingClientRect(), b = sleeve.getBoundingClientRect();
     const box = r => ({ left: `${r.left - s.left}px`, top: `${r.top - s.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     const fly = ldPhoto;
@@ -655,22 +686,28 @@
     Object.assign(fly.style, box(a));
     screen.appendChild(fly);                 // lift it out of the loader so it stays visible while the loader fades
     tape.classList.add("landing");           // hide the real tape until the photo lands on it
-    fadeLoader();
-    const anim = fly.animate([box(a), box(b)], { duration: 1200, easing: "cubic-bezier(.76,0,.24,1)", fill: "forwards" });
-    setTimeout(() => $$("#caption .swap").forEach(el => { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }), 750);
+    fadeLoader(300);
+    spreadTapes(sleeve.offsetWidth);
+    const anim = fly.animate([box(a), box(b)], { duration: 1300, delay: 120, easing: "cubic-bezier(.76,0,.24,1)", fill: "both" });
+    setTimeout(() => $$("#caption .swap").forEach(el => { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }), 900);
     const land = () => {
       tape.classList.remove("landing"); tape.classList.add("reveal");
       fly.remove();
       setTimeout(() => tape.classList.remove("reveal"), 900);
     };
     anim.finished.then(land, land);
+  }
+  // leave once everything has loaded AND the intro has had its moment
+  const scheduleFinish = () => {
+    if (exitTimer) return;
+    exitTimer = setTimeout(finish, Math.max(450, introStart + INTRO_MS - performance.now()));
   };
   const progress = () => {
     const f = done / urls.length;
     $("#ldCount").textContent = Math.round(f * 100);
     $("#ldTicks").style.setProperty("--loaded", f);
     if (!finished) ldPhoto.style.filter = `grayscale(${(1 - f).toFixed(2)}) brightness(${(.5 + .5 * f).toFixed(2)})`;
-    if (done >= urls.length) setTimeout(finish, 450);
+    if (done >= urls.length) scheduleFinish();
   };
-  setTimeout(finish, 9000);
+  setTimeout(finish, INTRO_MS + 9000);
 })();

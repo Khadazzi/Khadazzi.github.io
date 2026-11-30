@@ -94,9 +94,35 @@ video{-webkit-touch-callout:none}
 .loader{position:absolute;inset:0;z-index:50;background:var(--bg);transition:opacity .6s var(--ease)}
 .loader.out{opacity:0;pointer-events:none}
 /* the first tape's photo: grey and dark at 0%, full colour at 100%, then it flies onto its tape */
-.ld-photo{position:absolute;left:50%;top:42%;height:min(66vh,120vw);width:auto;aspect-ratio:3/4;translate:-50% -50%;object-fit:cover;border-radius:3px;
+.ld-photo{position:absolute;left:50%;top:var(--top);height:var(--ph);clip-path:inset(50% 0 50% 0);width:auto;aspect-ratio:3/4;translate:-50% -50%;object-fit:cover;border-radius:3px;
   opacity:0;filter:grayscale(1) brightness(.5);transition:opacity .7s var(--ease),filter .35s linear;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .ld-photo.on{opacity:1}
+
+/* ---------- intro: Mau [photo] Cavazos / Portfolio ---------- */
+.loader{--ph:min(62vh,120vw);--top:42%;overflow:hidden}
+.loader.play .ld-photo{clip-path:inset(0 0 0 0);transition:opacity .7s var(--ease),filter .35s linear,clip-path 1.4s cubic-bezier(.76,0,.24,1) .35s}
+.in-name{position:absolute;left:0;right:0;top:var(--top);translate:0 -52%;display:flex;align-items:center;z-index:2;
+  font:400 min(9vw,150px)/1 var(--serif);letter-spacing:-.025em;text-transform:none;pointer-events:none}
+.in-w{display:block;overflow:hidden;white-space:nowrap;padding:.04em .06em .12em}
+.in-name .in-w{flex:1 1 0}
+.in-mau{text-align:right}
+.in-cav{text-align:left}
+.in-gap{flex:none;width:calc(var(--ph) * .75 + 4.5vw)}
+.in-port{position:absolute;left:50%;top:calc(var(--top) + var(--ph) / 2);translate:-50% -58%;z-index:2;pointer-events:none;
+  font:italic 400 min(7.4vw,124px)/1 var(--serif);letter-spacing:-.02em;text-transform:none;text-shadow:0 4px 40px rgba(0,0,0,.55),-.6px 0 rgba(255,40,70,.38),.6px 0 rgba(40,150,255,.38)}
+.in-meta{position:absolute;top:var(--py);color:var(--dim);opacity:0;transition:opacity .9s ease 1.4s}
+.in-meta-l{left:var(--px)}
+.in-meta-r{right:var(--px)}
+.ch{display:inline-block;translate:0 110%;transition:translate 1.1s cubic-bezier(.16,1,.3,1) calc(var(--d0,0s) + var(--c) * 45ms)}
+.in-mau{--d0:.15s}.in-cav{--d0:.3s}.in-port{--d0:1.05s}
+.loader.play .ch{translate:0 0}
+.loader.play .in-meta{opacity:1}
+/* exit: the words part and the photo flies to its tape */
+.in-w,.in-port,.in-meta,.ld-label,.ld-count,.ld-bar{transition-property:translate,opacity;transition-timing-function:cubic-bezier(.7,0,.3,1)}
+.loader.exit .in-mau{translate:-14vw 0;opacity:0;transition-duration:.9s}
+.loader.exit .in-cav{translate:14vw 0;opacity:0;transition-duration:.9s}
+.loader.exit .in-port{translate:-50% 40%;opacity:0;transition-duration:.7s}
+.loader.exit .in-meta,.loader.exit .ld-label,.loader.exit .ld-count,.loader.exit .ld-bar{opacity:0;transition-duration:.4s;transition-delay:0s}
 .ld-fly{position:absolute;z-index:55;object-fit:cover;border-radius:3px;pointer-events:none;box-shadow:0 30px 70px rgba(0,0,0,.6)}
 .tape.landing{visibility:hidden}
 .tape.reveal .sl-top,.tape.reveal .sl-bot,.tape.reveal .sl-wear,.tape.reveal .sl-tag{animation:slIn .7s var(--ease) both}
@@ -121,7 +147,10 @@ video{-webkit-touch-callout:none}
 .sleeve{position:absolute;inset:0;transform:translateZ(calc(var(--d) / 2));background:#000;border-radius:3px;overflow:hidden;backface-visibility:hidden;container-type:size;
   box-shadow:0 30px 70px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.06);transition:transform .7s var(--ease)}
 .sleeve img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}
-.sleeve::after,.spine::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,0);pointer-events:none}
+@property --intro{syntax:"<number>";inherits:true;initial-value:0}
+.sleeve::after,.spine::after{content:"";position:absolute;inset:0;background:#000;opacity:calc(var(--dim,0) + var(--intro,0));pointer-events:none}
+/* after the intro, the tapes spread out from behind the centre one */
+.tape.spread{transition:translate 1.3s cubic-bezier(.16,1,.3,1) var(--sd,0s),--intro 1s ease var(--sd,0s)}
 .sl-top{position:absolute;inset:0 0 auto;height:17cqh;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4cqh;padding:0 4cqw}
 .sl-top::after{content:"";position:absolute;left:0;right:0;bottom:-6cqh;height:6cqh;background:linear-gradient(#000,transparent)}
 .sl-rule{width:100%;height:.6cqh;border-block:.25cqh solid #fff}
@@ -306,10 +335,18 @@ video{-webkit-touch-callout:none}
   .snow span{top:70px}
   .ld-label,.ld-count{bottom:calc(var(--py) + 76px)}
   .ld-bar{bottom:calc(var(--py) + 48px)}
-  .ld-photo{top:41%;height:min(62vh,122vw)}
+  .loader{--ph:min(58vh,120vw);--top:45%}
+  .in-name{top:calc(var(--top) - var(--ph) / 2);justify-content:center;gap:.22em;font-size:15.5vw;translate:0 -55%}
+  .in-name .in-w{flex:none}
+  .in-gap{display:none}
+  .in-port{font-size:12.5vw}
+  .loader.exit .in-mau{translate:-40vw 0}
+  .loader.exit .in-cav{translate:40vw 0}
 }
 @media (prefers-reduced-motion:reduce){
   .crt-rgb,.crt-grain,.crt-roll,.snow.on,.swap,.page,.lb{animation:none!important}
   .crt-roll{display:none}
+  .ch{translate:0 0;transition:none}
+  .ld-photo{clip-path:none}
   .cassette,.sleeve{transition:none}
 }
